@@ -13,7 +13,7 @@ Con esos datos funcionan el **panel de Energía** de HA y una sección "Solar" e
 - Inversor Huawei SUN2000 conectado a la WiFi de casa.
 - App **FusionSolar** y la contraseña de **instalador** del inversor (si no la tienes, mira el reset más abajo).
 - La opción **O&M local** activada en el inversor.
-- La integración **Huawei Solar** (`huawei_solar`) en Home Assistant, instalada desde HACS.
+- La integración **Huawei Solar** ([wlcrs/huawei_solar](https://github.com/wlcrs/huawei_solar)) en Home Assistant, instalada desde HACS.
 - Una IP fija para el inversor (reserva DHCP en el router).
 
 ## Cómo se instala
@@ -62,6 +62,8 @@ Fuente: FAQ oficial de Huawei SUN2000-L1, "Resetting Password": https://solar.hu
 
 ## Problemas y soluciones
 
+- **Antes HA leía FusionSolar en modo "kiosco"** (el enlace público de la planta), que Huawei solo actualiza cada 30 minutos. Con eso no se pueden tomar decisiones de consumo (por ejemplo, encender el termo con el excedente). Leyendo el inversor en local se pasa a datos cada 30 segundos.
+- **El instalador no daba la contraseña de instalador.** No hace falta: el reset de arriba es el procedimiento oficial de Huawei y se hace desde la app, al lado del inversor.
 - **La tarjeta de gráficas apexcharts está archivada** por su autor (sin arreglos futuros), así que se usa la gráfica nativa de HA, que no se rompe con las actualizaciones.
 - **Las estadísticas por hora solo existen desde que se instala la integración**: el primer día la gráfica sale incompleta.
 
