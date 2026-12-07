@@ -1,0 +1,27 @@
+# Panel "Timbre" (URL: dashboard-timbre)
+# Pegar en: panel -> lápiz -> tres puntos -> Editor de configuración en bruto
+title: Timbre
+views:
+  - title: Timbre
+    path: "0"
+    type: panel
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: picture-entity
+            entity: camera.timbre_fluent
+            camera_view: live
+            show_name: false
+            show_state: false
+          - type: button
+            name: Ver grabaciones (Medios → Mis medios → timbre)
+            icon: mdi:history
+            tap_action:
+              action: navigate
+              navigation_path: /media-browser
+          - type: entities
+            entities:
+              - entity: binary_sensor.timbre_visitor
+                name: Pulsación
+              - entity: binary_sensor.timbre_person
+                name: Persona detectada

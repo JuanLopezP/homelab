@@ -1,0 +1,144 @@
+# =====================================================================
+#  Videoportero local · paquete de Home Assistant
+#  Copiar a: /config/packages/timbre.yaml
+#
+#  Antes de usarlo:
+#   1) Comprueba los nombres de tus entidades. Si son distintos, haz
+#      buscar y reemplazar en este archivo:
+#        binary_sensor.timbre_visitor  -> sensor de pulsación del timbre
+#        binary_sensor.timbre_person   -> persona detectada
+#        camera.timbre_fluent          -> cámara (flujo "Fluent")
+#   2) Pon los nombres de los iPhone en el grupo "iphones_casa" (abajo).
+# =====================================================================
+
+# --- Grupo de notificaciones: todos los iPhone de casa ---------------
+notify:
+  - platform: group
+    name: iphones_casa
+    services:
+      - action: mobile_app_<tu_iphone>      # <- cámbialo por el tuyo
+      # - action: mobile_app_<otro_iphone>     # <- añade uno por iPhone
+
+# --- Limpieza: conserva las últimas 100 llamadas y 200 personas -----
+#  "tail -n +101" = borra a partir de la 101. Para guardar N llamadas, pon N+1.
+shell_command:
+  timbre_limpiar: >-
+    ls -1t /media/timbre/llamada_*.mp4 2>/dev/null | tail -n +101 | xargs -r rm -f ;
+    ls -1t /media/timbre/llamada_*.jpg 2>/dev/null | tail -n +101 | xargs -r rm -f ;
+    ls -1t /media/timbre/persona_*.mp4 2>/dev/null | tail -n +201 | xargs -r rm -f
+
+# --- Sensor para Alexa (exponer en el bridge Matter) -----------------
+#  Se activa 10 s cada vez que llaman. Alexa lo ve como sensor de presencia.
+template:
+  - triggers:
+      - trigger: state
+        entity_id: binary_sensor.timbre_visitor
+        to: "on"
+    binary_sensor:
+      - name: "Timbre llamando"
+        unique_id: timbre_llamando_alexa
+        device_class: occupancy
+        icon: mdi:doorbell-video
+        state: "true"
+        auto_off: 10
+
+# --- Automatización principal ----------------------------------------
+automation:
+  - id: timbre_llamada
+    alias: "Timbre: alguien llama"
+    description: "Foto + aviso a los iPhone + clip de 30 s + limpieza"
+    mode: single            # si pulsan varias veces seguidas, cuenta como una llamada
+    max_exceeded: silent
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.timbre_visitor
+        to: "on"
+    variables:
+      ts: "{{ now().strftime('%Y-%m-%d_%H-%M-%S') }}"
+    actions:
+      # 1) Foto del momento
+      - action: camera.snapshot
+        target:
+          entity_id: camera.timbre_fluent
+        data:
+          filename: "/media/timbre/llamada_{{ ts }}.jpg"
+
+      # 2) Aviso a todos los iPhone (urgente, salta aunque haya modo concentración)
+      - action: notify.iphones_casa
+        data:
+          title: "🔔 Timbre"
+          message: "Están llamando a la puerta ({{ now().strftime('%H:%M') }})"
+          data:
+            image: "/media/local/timbre/llamada_{{ ts }}.jpg"   # foto en la notificación
+            entity_id: camera.timbre_fluent              # vídeo en directo al mantener pulsado
+            url: /dashboard-timbre/0                     # al tocar, abre el panel del timbre
+            group: timbre
+            push:
+              sound: default
+              interruption-level: time-sensitive
+
+      # 3) Clip de 30 s (5 s antes de la llamada si "Precargar flujo" está activo)
+      #    Copia el vídeo sin recodificar: casi no usa CPU.
+      - action: camera.record
+        target:
+          entity_id: camera.timbre_fluent
+        data:
+          filename: "/media/timbre/llamada_{{ ts }}.mp4"
+          duration: 30
+          lookback: 5
+
+      # 4) Borrar lo que pase de 100 llamadas
+      - action: shell_command.timbre_limpiar
+
+      # 5) Antirrebote: ignora nuevas pulsaciones durante 30 s
+      - delay: "00:00:30"
+
+  # --- Persona detectada (sin llamar): solo graba, sin avisar -------
+  - id: timbre_persona
+    alias: "Timbre: persona detectada"
+    description: "Clip de 20 s en el servidor cuando el timbre ve a alguien"
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.timbre_person
+        to: "on"
+    conditions:
+      # si ya están llamando, la otra automatización ya está grabando
+      - condition: state
+        entity_id: automation.timbre_alguien_llama
+        attribute: current
+        state: 0
+    actions:
+      - action: camera.record
+        target:
+          entity_id: camera.timbre_fluent
+        data:
+          filename: "/media/timbre/persona_{{ now().strftime('%Y-%m-%d_%H-%M-%S') }}.mp4"
+          duration: 20
+          lookback: 5
+      - action: shell_command.timbre_limpiar
+      - delay: "00:00:30"
+
+  # --- Aviso si el timbre se desconecta (posible robo o corte) -------
+  - id: timbre_desconectado
+    alias: "Timbre: desconectado"
+    description: "Avisa si el timbre deja de responder durante 2 minutos"
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: camera.timbre_fluent
+        to: "unavailable"
+        for: "00:02:00"
+    actions:
+      - action: notify.iphones_casa
+        data:
+          title: "⚠️ Timbre desconectado"
+          message: >-
+            El timbre no responde desde las {{ now().strftime('%H:%M') }}.
+            Revisa la puerta. Las últimas grabaciones están en Medios → Mis medios → timbre.
+          data:
+            url: /media-browser
+            push:
+              sound: default
+              interruption-level: time-sensitive

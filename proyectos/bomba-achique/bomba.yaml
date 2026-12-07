@@ -1,0 +1,147 @@
+# =====================================================================
+#  Bomba de achique · paquete de Home Assistant (PROPUESTA, sin aplicar)
+#  Idea: la bomba tiene su propia boya, así que debe tener corriente
+#  SIEMPRE. HA ya no la enciende/apaga según la previsión: la vigila.
+#  Sustituye a las automatizaciones "Bomba achique", "Apagar bomba al
+#  terminar lluvia" y "Notificación estado bomba de achique".
+# =====================================================================
+
+input_boolean:
+  bomba_mantenimiento:
+    name: "Bomba en mantenimiento"
+    icon: mdi:wrench
+    # Actívalo solo si vas a manipular la bomba y quieres que HA no la reencienda.
+
+automation:
+  # 1) Mantenerla siempre con corriente
+  - id: bomba_siempre_encendida
+    alias: "Bomba: mantener encendida"
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: switch.bomba
+        to: "off"
+        for: "00:01:00"
+      - trigger: homeassistant
+        event: start
+      - trigger: time_pattern
+        minutes: "/15"
+    conditions:
+      - condition: state
+        entity_id: switch.bomba
+        state: "off"
+      - condition: state
+        entity_id: input_boolean.bomba_mantenimiento
+        state: "off"
+    actions:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.bomba
+      - action: notify.mobile_app_<tu_iphone>
+        data:
+          title: "Bomba de achique"
+          message: "Estaba apagada y la he vuelto a encender."
+
+  # 2) Aviso cuando empieza a achicar agua (máx. 1 aviso por hora)
+  - id: bomba_achicando
+    alias: "Bomba: achicando agua"
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.bomba_potencia
+        above: 50
+        for: "00:00:20"
+    actions:
+      - action: notify.mobile_app_<tu_iphone>
+        data:
+          title: "💧 Bomba de achique"
+          message: "Está sacando agua ({{ states('sensor.bomba_potencia') | round(0) }} W)."
+          data:
+            group: bomba
+      - delay: "01:00:00"
+
+  # 3) Funcionando demasiado rato: boya atascada o entra más agua de la que saca
+  - id: bomba_demasiado_tiempo
+    alias: "Bomba: funcionando demasiado tiempo"
+    mode: single
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.bomba_potencia
+        above: 50
+        for: "00:10:00"
+    actions:
+      - action: notify.mobile_app_<tu_iphone>
+        data:
+          title: "⚠️ Bomba de achique"
+          message: "Lleva más de 10 minutos seguidos funcionando. Revisa si entra mucha agua o si la boya se ha quedado atascada."
+          data:
+            push:
+              interruption-level: time-sensitive
+
+  # 4) El Shelly no responde (WiFi o corte de luz)
+  - id: bomba_desconectada
+    alias: "Bomba: Shelly desconectado"
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: switch.bomba
+        to: "unavailable"
+        for: "00:10:00"
+    actions:
+      - action: notify.mobile_app_<tu_iphone>
+        data:
+          title: "⚠️ Bomba de achique"
+          message: "El Shelly de la bomba no responde desde hace 10 minutos. La bomba sigue con corriente si no ha habido corte de luz."
+          data:
+            push:
+              interruption-level: time-sensitive
+
+  # 5) Protecciones del Shelly
+  - id: bomba_proteccion
+    alias: "Bomba: protección del Shelly"
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id:
+          - binary_sensor.bomba_sobrecalentamiento
+          - binary_sensor.bomba_sobrepotencia
+          - binary_sensor.bomba_sobretension
+          - binary_sensor.bomba_sobrecorriente
+        to: "on"
+    actions:
+      - action: notify.mobile_app_<tu_iphone>
+        data:
+          title: "🛑 Bomba de achique"
+          message: "El Shelly ha saltado por {{ trigger.to_state.name }}. Revisa la bomba."
+          data:
+            push:
+              interruption-level: critical
+
+  # 6) Aviso de lluvia fuerte (solo informativo, si falla Internet no pasa nada)
+  - id: bomba_aviso_lluvia
+    alias: "Bomba: aviso de lluvia fuerte"
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: time_pattern
+        hours: "/3"
+    actions:
+      - action: weather.get_forecasts
+        continue_on_error: true
+        target:
+          entity_id: weather.forecast_casa
+        data:
+          type: hourly
+        response_variable: prevision
+      - condition: template
+        value_template: >-
+          {% set f = (prevision | default({})).get('weather.forecast_casa', {}).get('forecast', [])[:6] %}
+          {{ f | map(attribute='precipitation') | map('float', 0) | sum >= 10 }}
+      - action: notify.mobile_app_<tu_iphone>
+        data:
+          title: "🌧️ Lluvia fuerte prevista"
+          message: >-
+            Se esperan más de 10 mm en las próximas 6 h. La bomba está
+            {{ 'ENCENDIDA' if is_state('switch.bomba','on') else 'APAGADA ⚠️' }}.
+      - delay: "12:00:00"   # como mucho un aviso cada 12 h

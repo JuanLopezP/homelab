@@ -1,0 +1,16 @@
+# Nunca subir secretos ni datos privados
+secrets.yaml
+.env
+*.env
+.storage/
+*.db
+*.db-*
+*.sqlite
+*.log
+*.sql.gz
+*.key
+*.pem
+
+# Sistema
+.DS_Store
+Thumbs.db
