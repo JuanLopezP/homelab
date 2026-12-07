@@ -1,5 +1,6 @@
 # =====================================================================
-#  Bomba de achique · paquete de Home Assistant (PROPUESTA, sin aplicar)
+#  Bomba de achique · paquete de Home Assistant
+#  Copiar a: /config/packages/bomba.yaml
 #  Idea: la bomba tiene su propia boya, así que debe tener corriente
 #  SIEMPRE. HA ya no la enciende/apaga según la previsión: la vigila.
 #  Sustituye a las automatizaciones "Bomba achique", "Apagar bomba al

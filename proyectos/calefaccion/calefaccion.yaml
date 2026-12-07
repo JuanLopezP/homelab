@@ -1,0 +1,55 @@
+# =====================================================================
+#  Horario de la calefacción · paquete de Home Assistant
+#  Copiar a: /config/packages/calefaccion.yaml
+#  Cambia: switch.calefaccion y notify.mobile_app_<tu_iphone>
+# =====================================================================
+
+input_datetime:
+  calefaccion_inicio:
+    name: "Calefacción: encender a las"
+    has_date: false
+    has_time: true
+    initial: "13:30:00"
+  calefaccion_fin:
+    name: "Calefacción: apagar a las"
+    has_date: false
+    has_time: true
+    initial: "20:00:00"
+
+automation:
+  - id: calefaccion_horario
+    alias: "Calefacción: horario"
+    mode: restart
+    triggers:
+      - trigger: time
+        at: input_datetime.calefaccion_inicio
+      - trigger: time
+        at: input_datetime.calefaccion_fin
+      - trigger: homeassistant
+        event: start
+      - trigger: state
+        entity_id: switch.calefaccion
+        from: "unavailable"
+    variables:
+      debe_estar: >-
+        {% set ahora = now().strftime('%H:%M:%S') %}
+        {{ 'on' if states('input_datetime.calefaccion_inicio') <= ahora < states('input_datetime.calefaccion_fin') else 'off' }}
+    actions:
+      - repeat:
+          sequence:
+            - action: "switch.turn_{{ debe_estar }}"
+              target:
+                entity_id: switch.calefaccion
+              continue_on_error: true
+            - delay: "00:00:30"
+          until:
+            - condition: template
+              value_template: "{{ is_state('switch.calefaccion', debe_estar) or repeat.index >= 4 }}"
+      - if:
+          - condition: template
+            value_template: "{{ not is_state('switch.calefaccion', debe_estar) }}"
+        then:
+          - action: notify.mobile_app_<tu_iphone>
+            data:
+              title: "⚠️ Calefacción"
+              message: "No he podido {{ 'encenderla' if debe_estar == 'on' else 'apagarla' }}. Revisa el Shelly."

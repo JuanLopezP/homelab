@@ -1,0 +1,107 @@
+# =====================================================================
+#  Cámara Imou en local · paquete de Home Assistant
+#  Copiar a: /config/packages/camara_entrada.yaml
+#
+#  Antes de usarlo, busca y reemplaza:
+#    camera.CAMARA_PRINCIPAL                 -> cámara principal (ONVIF)
+#    camera.CAMARA_SUB                       -> cámara secundaria (ONVIF)
+#    binary_sensor.CAMARA_motion_alarm       -> sensor de movimiento
+#    button.CAMARA_set_system_date_and_time  -> botón de poner en hora
+#    notify.mobile_app_TU_MOVIL              -> tu móvil
+# =====================================================================
+
+# --- Flechas para girar la cámara (Paso 6) ---------------------------
+script:
+  camara_izquierda:
+    alias: "Cámara ← izquierda"
+    sequence:
+      - service: onvif.ptz
+        target: {entity_id: camera.CAMARA_PRINCIPAL}
+        data: {move_mode: ContinuousMove, pan: LEFT, distance: 0.5, continuous_duration: 0.3}
+  camara_derecha:
+    alias: "Cámara → derecha"
+    sequence:
+      - service: onvif.ptz
+        target: {entity_id: camera.CAMARA_PRINCIPAL}
+        data: {move_mode: ContinuousMove, pan: RIGHT, distance: 0.5, continuous_duration: 0.3}
+  camara_arriba:
+    alias: "Cámara ↑ arriba"
+    sequence:
+      - service: onvif.ptz
+        target: {entity_id: camera.CAMARA_PRINCIPAL}
+        data: {move_mode: ContinuousMove, tilt: UP, distance: 0.5, continuous_duration: 0.3}
+  camara_abajo:
+    alias: "Cámara ↓ abajo"
+    sequence:
+      - service: onvif.ptz
+        target: {entity_id: camera.CAMARA_PRINCIPAL}
+        data: {move_mode: ContinuousMove, tilt: DOWN, distance: 0.5, continuous_duration: 0.3}
+
+# --- Borrado de clips de más de 7 días (Paso 7) ----------------------
+shell_command:
+  limpiar_clips_camara: "find /media/camara_entrada -type f -name 'mov_*' -mtime +7 -delete"
+
+automation:
+  # Aviso con foto + clip de 30 s (Paso 7)
+  - id: camara_movimiento
+    alias: "Cámara: aviso y grabación"
+    mode: single
+    trigger:
+      - platform: state
+        entity_id: binary_sensor.CAMARA_motion_alarm
+        to: "on"
+    variables:
+      ts: "{{ now().strftime('%Y-%m-%d_%H-%M-%S') }}"
+      hora: "{{ now().strftime('%H:%M:%S') }}"
+    action:
+      - service: camera.snapshot
+        target: {entity_id: camera.CAMARA_PRINCIPAL}
+        data: {filename: "/media/camara_entrada/mov_{{ ts }}.jpg"}
+      - service: notify.mobile_app_TU_MOVIL
+        data:
+          title: "Movimiento en la cámara"
+          message: "Movimiento a las {{ hora }}"
+          data:
+            tag: camara
+            image: "/media/local/camara_entrada/mov_{{ ts }}.jpg"
+            entity_id: camera.CAMARA_SUB
+            url: "/lovelace/0"
+      - service: camera.record
+        target: {entity_id: camera.CAMARA_PRINCIPAL}
+        data:
+          filename: "/media/camara_entrada/mov_{{ ts }}.mp4"
+          duration: 30
+          lookback: 5
+      - delay: "00:00:35"
+      - service: notify.mobile_app_TU_MOVIL
+        data:
+          title: "Movimiento a las {{ hora }}"
+          message: "Clip de 30 s guardado"
+          data:
+            tag: camara
+            image: "/media/local/camara_entrada/mov_{{ ts }}.jpg"
+            push: {interruption-level: passive}
+            actions:
+              - {action: URI, title: "Ver grabaciones", uri: "/media-browser/browser"}
+      - delay: "00:00:55"
+
+  # Limpieza nocturna (Paso 7)
+  - id: camara_limpieza
+    alias: "Cámara: borrar clips de más de 7 días"
+    trigger:
+      - platform: time
+        at: "04:30:00"
+    action:
+      - service: shell_command.limpiar_clips_camara
+
+  # Poner la cámara en hora sin Internet (Paso 8)
+  - id: camara_hora
+    alias: "Cámara: sincronizar hora"
+    trigger:
+      - platform: time
+        at: "04:35:00"
+      - platform: homeassistant
+        event: start
+    action:
+      - service: button.press
+        target: {entity_id: button.CAMARA_set_system_date_and_time}

@@ -1,6 +1,6 @@
 # Bomba de achique
 
-**Estado:** 🧪 En pruebas (propuesta, todavía sin aplicar)
+**Estado:** ✅ En uso
 
 ## Qué es
 
