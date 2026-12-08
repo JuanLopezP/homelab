@@ -27,14 +27,10 @@ La idea es tenerlo todo apuntado para poder rehacerlo si falla algo, y que le si
 | [Servidor](proyectos/servidor/) | La base: Docker, Home Assistant, puente Matter para Alexa e Immich | ✅ En uso |
 | [Copia de seguridad](proyectos/copia-seguridad/) | Copia de Home Assistant e Immich a un disco externo | ✅ En uso |
 | [Videoportero](proyectos/videoportero/) | Timbre con cámara que avisa al móvil y a Alexa, y graba en el server sin nube | ✅ En uso |
-| [Cámara Imou](proyectos/camara-imou/) | Cámara en local por ONVIF, con giro, avisos con foto y clips | ✅ En uso |
 | [Bomba de achique](proyectos/bomba-achique/) | Vigila la bomba y avisa si se apaga, trabaja demasiado o viene lluvia fuerte | ✅ En uso |
 | [Inversor solar](proyectos/inversor-solar/) | Lee el inversor Huawei en local para el panel de Energía | ✅ En uso |
 | [Aire acondicionado Gree](proyectos/aire-gree/) | El aire en HA, en el panel del móvil y por voz con Alexa | ✅ En uso |
 | [Calefacción](proyectos/calefaccion/) | Horario diario con un Shelly, a prueba de reinicios | ✅ En uso |
-| [Impresora 3D](proyectos/impresora-3d/) | Recuperar la Ender 3 S1 con un firmware fiable | ✅ En uso |
-
-**Próximamente:** presencia del iPhone en casa.
 
 **Estados:** ✅ En uso · 🧪 En pruebas · 💡 Idea
 
@@ -49,10 +45,6 @@ homelab/
 ```
 
 Para añadir un proyecto nuevo: crea su carpeta en `proyectos/`, copia dentro `plantilla.md` como `README.md`, rellénalo y añádelo a la tabla de arriba.
-
-## Privacidad
-
-Aquí no hay IPs, contraseñas, tokens, dominios, puertos, nombres de WiFi ni detalles de la red o la VPN. Donde hace falta un dato así aparece un marcador entre `< >`, por ejemplo `<IP_SERVER>`: sustitúyelo por el tuyo.
 
 ## Licencia
 
