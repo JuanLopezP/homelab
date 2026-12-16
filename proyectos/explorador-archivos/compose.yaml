@@ -1,0 +1,21 @@
+# File Browser: web para ver y descargar lo que hay en los discos del server.
+# Solo lectura y solo escuchando en el propio server (127.0.0.1);
+# desde fuera se entra únicamente a través de la VPN.
+services:
+  filebrowser:
+    image: filebrowser/filebrowser:v2.63.23
+    container_name: filebrowser
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:<PUERTO_LOCAL>:80"
+    volumes:
+      # /mnt entero en solo lectura. "rslave" hace que, si montas el disco
+      # después de arrancar el contenedor, File Browser lo vea sin reiniciar.
+      - type: bind
+        source: /mnt
+        target: /srv
+        read_only: true
+        bind:
+          propagation: rslave
+      - ./database:/database
+      - ./config:/config
