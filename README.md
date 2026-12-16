@@ -31,6 +31,7 @@ La idea es tenerlo todo apuntado para poder rehacerlo si falla algo, y que le si
 | [Inversor solar](proyectos/inversor-solar/) | Lee el inversor Huawei en local para el panel de Energía | ✅ En uso |
 | [Aire acondicionado Gree](proyectos/aire-gree/) | El aire en HA, en el panel del móvil y por voz con Alexa | ✅ En uso |
 | [Calefacción](proyectos/calefaccion/) | Horario diario con un Shelly, a prueba de reinicios | ✅ En uso |
+| [Explorador de archivos](proyectos/explorador-archivos/) | Web para ver y descargar lo que hay en el disco externo, solo lectura y solo por VPN | ✅ En uso |
 
 **Estados:** ✅ En uso · 🧪 En pruebas · 💡 Idea
 
