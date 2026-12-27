@@ -1,0 +1,42 @@
+# OpenCloud: nube de archivos propia, solo accesible por la VPN (tailscale serve)
+# Va en /srv/docker/opencloud/compose.yaml, con un .env al lado (permisos 600):
+#   OC_URL=https://<nombre-del-server>:<PUERTO_VPN>
+#   INITIAL_ADMIN_PASSWORD='<contraseña del admin>'
+services:
+  opencloud:
+    image: opencloudeu/opencloud:9.1.2   # versión fijada: se actualiza a mano
+    container_name: opencloud
+    user: "1000:1000"                     # el usuario normal del server, no root
+    entrypoint: ["/bin/sh"]
+    # la primera vez genera la configuración y claves internas; luego arranca
+    command: ["-c", "opencloud init || true; opencloud server"]
+    environment:
+      OC_URL: ${OC_URL}
+      PROXY_TLS: "false"                  # el HTTPS lo pone tailscale serve
+      OC_INSECURE: "false"
+      IDM_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD}
+      OC_DEFAULT_LANGUAGE: es
+      OC_LOG_LEVEL: warn
+      FRONTEND_CHECK_FOR_UPDATES: "true"
+      # seguridad: sin usuario/contraseña por WebDAV (solo el login de OpenCloud)
+      PROXY_ENABLE_BASIC_AUTH: "false"
+      # enlaces públicos siempre con contraseña, sin enlaces de invitado
+      OC_SHARING_PUBLIC_SHARE_MUST_HAVE_PASSWORD: "true"
+      OC_SHARING_PUBLIC_WRITEABLE_SHARE_MUST_HAVE_PASSWORD: "true"
+      OC_ENABLE_GUEST_LINKS: "false"
+      # escucha solo en el propio server
+      PROXY_HTTP_ADDR: 127.0.0.1:<PUERTO_LOCAL>
+    volumes:
+      - ./config:/etc/opencloud           # ajustes y claves internas
+      - /srv/nube:/var/lib/opencloud      # archivos (carpetas normales) y datos
+    # red del host: OpenCloud necesita llegar a su propia dirección de la VPN
+    # para validar el inicio de sesión, y tailscale serve no acepta conexiones
+    # que vengan de la red interna de Docker
+    network_mode: host
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: local
