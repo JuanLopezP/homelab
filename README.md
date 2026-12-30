@@ -10,14 +10,15 @@ La idea es tenerlo todo apuntado para poder rehacerlo si falla algo, y que le si
 - **Home Assistant** en un contenedor: el centro de toda la domótica.
 - **Puente Matter** que conecta Home Assistant con **Alexa**, para controlar la casa por voz.
 - **Immich** en otro contenedor: las fotos, en casa y sin nube.
+- **OpenCloud**: una nube de archivos propia, tipo OneDrive, para el ordenador, el móvil y el iPad.
 - **Acceso remoto por VPN** desde fuera de casa.
 
 ```
-              ┌──────────────── Server (Docker) ────────────────┐
-  Alexa ◄──── │  Puente Matter ◄── Home Assistant     Immich    │
-              └────────────────────────▲─────────────────▲──────┘
-                                       │                 │
-          Timbre, cámara, aire, Shelly, inversor... Móvil (VPN)
+              ┌────────────────── Server (Docker) ───────────────────┐
+  Alexa ◄──── │  Puente Matter ◄── Home Assistant  Immich  OpenCloud │
+              └────────────────────────▲───────────────▲───────▲─────┘
+                                       │               │       │
+          Timbre, cámara, aire, Shelly, inversor...   Móvil, iPad, PC (VPN)
 ```
 
 ## Proyectos
@@ -31,6 +32,7 @@ La idea es tenerlo todo apuntado para poder rehacerlo si falla algo, y que le si
 | [Inversor solar](proyectos/inversor-solar/) | Lee el inversor Huawei en local para el panel de Energía | ✅ En uso |
 | [Aire acondicionado Gree](proyectos/aire-gree/) | El aire en HA, en el panel del móvil y por voz con Alexa | ✅ En uso |
 | [Calefacción](proyectos/calefaccion/) | Horario diario con un Shelly, a prueba de reinicios | ✅ En uso |
+| [Nube de archivos](proyectos/nube-opencloud/) | Nube propia tipo OneDrive con OpenCloud: sincroniza el ordenador, el móvil y el iPad, solo por VPN | ✅ En uso |
 
 **Estados:** ✅ En uso · 🧪 En pruebas · 💡 Idea
 
